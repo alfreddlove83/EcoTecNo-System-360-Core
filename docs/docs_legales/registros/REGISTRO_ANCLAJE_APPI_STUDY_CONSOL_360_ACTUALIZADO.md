@@ -1,11 +1,3 @@
-feat(audit): sync manifesto, design ethics annex and 3-pillar verification protocols - hash correction and public update 2026-12-01
-
-- Corrección de Payload_Digest (antes hash de cadena vacía)
-- Documentación completa del historial bajo Protocolo VERITAS
-- Generación de PDF público y sidecar .sha256
-- Actualización de metadatos de anclaje (APPI STUDY CONSOL 360)
-- Valor: transparencia y trazabilidad para modelo auto-sustentable y acceso abierto a todos los sectores
-==========================================
 REGISTRO DE ANCLAJE Y RESUMEN EJECUTIVO DE ARQUITECTURA
 Documento Maestro de Trazabilidad e Integridad de Protocolos
 Fecha de Anclaje Original: 21 de Septiembre de 2026
@@ -65,6 +57,7 @@ Fin del Documento Maestro Actualizado
 Sello de Validación: |%€✓
 Nota de Integridad (Protocolo VERITAS):
 El Payload_Digest se reporta en el archivo sidecar .sha256 y en el commit. Cualquier persona o entidad puede recomputar el SHA-256 del archivo Markdown o del PDF publicado para verificar la integridad. El proceso de corrección del hash vacío original queda público y documentado.
+>>
 _Documento con validación @Grok Versión APPI de Alfredo Martínez Pastén:_
 REGISTRO_ANCLAJE_APPI_STUDY_CONSOL_360_ACTUALIZADO.md
 REGISTRO_ANCLAJE_APPI_STUDY_CONSOL_360_ACTUALIZADO.md.sha256
