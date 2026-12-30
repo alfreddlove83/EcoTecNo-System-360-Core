@@ -22,68 +22,74 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
 
-          const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-          const repo = process.env.GITHUB_REPOSITORY;
-          const token = process.env.GH_TOKEN;
-          const shas = [];
+          (async () => {
+            const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+            const repo = process.env.GITHUB_REPOSITORY;
+            const token = process.env.GH_TOKEN;
+            const shas = [];
 
-          async function api(path) {
-            const response = await fetch(`https://api.github.com${path}`, {
-              headers: {
-                Accept: 'application/vnd.github+json',
-                Authorization: `Bearer ${token}`,
-                'X-GitHub-Api-Version': '2022-11-28',
-              },
-            });
-            if (!response.ok) throw new Error(`GitHub API request failed (${response.status})`);
-            return response.json();
-          }
-
-          if (event.pull_request) {
-            const number = event.pull_request.number;
-            for (let page = 1; ; page++) {
-              const commits = await api(`/repos/${repo}/pulls/${number}/commits?per_page=100&page=${page}`);
-              shas.push(...commits.map(commit => commit.sha));
-              if (commits.length < 100) break;
+            async function api(path) {
+              const response = await fetch(`https://api.github.com${path}`, {
+                headers: {
+                  Accept: 'application/vnd.github+json',
+                  Authorization: `Bearer ${token}`,
+                  'X-GitHub-Api-Version': '2022-11-28',
+                },
+              });
+              if (!response.ok) throw new Error(`GitHub API request failed (${response.status})`);
+              return response.json();
             }
-          } else {
-            shas.push(event.head_commit?.id || process.env.GITHUB_SHA);
-          }
 
-          const uniqueShas = [...new Set(shas)];
-          if (uniqueShas.length === 0) throw new Error('No commits were provided by the event.');
+            if (event.pull_request) {
+              const number = event.pull_request.number;
+              for (let page = 1; ; page++) {
+                const commits = await api(`/repos/${repo}/pulls/${number}/commits?per_page=100&page=${page}`);
+                if (!Array.isArray(commits)) throw new Error('GitHub returned an invalid pull request commit list.');
+                shas.push(...commits.map(commit => commit.sha));
+                if (commits.length < 100) break;
+              }
+            } else {
+              shas.push(event.head_commit?.id || process.env.GITHUB_SHA);
+            }
 
-          const results = [];
-          for (const sha of uniqueShas) {
-            if (!/^[0-9a-f]{40}$/i.test(sha)) throw new Error('Event contained an invalid commit SHA.');
-            const commit = await api(`/repos/${repo}/commits/${sha}`);
-            const verification = commit.commit?.verification;
-            results.push({
-              sha,
-              verified: verification?.verified === true,
-              reason: String(verification?.reason || 'unknown').replace(/[|`\r\n]/g, ' '),
-            });
-          }
+            const uniqueShas = [...new Set(shas)];
+            if (uniqueShas.length === 0) throw new Error('No commits were provided by the event.');
 
-          const rows = results.map(result =>
-            `| \`${result.sha.slice(0, 12)}\` | ${result.verified ? 'verified' : 'not verified'} | ${result.reason} |`
-          );
-          const summary = [
-            '## Commit signature verification',
-            '',
-            'GitHub API verification status for the commits in this event:',
-            '',
-            '| Commit | Status | Reason |',
-            '| --- | --- | --- |',
-            ...rows,
-            '',
-            'This check reports GitHub signature verification; it does not prove a person’s legal identity or account ownership.',
-            '',
-          ].join('\n');
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+            const results = [];
+            for (const sha of uniqueShas) {
+              if (!/^[0-9a-f]{40}$/i.test(sha)) throw new Error('Event contained an invalid commit SHA.');
+              const commit = await api(`/repos/${repo}/commits/${sha}`);
+              const verification = commit.commit?.verification;
+              results.push({
+                sha,
+                verified: verification?.verified === true,
+                reason: String(verification?.reason || 'unknown').replace(/[|`\r\n]/g, ' '),
+              });
+            }
 
-          if (results.some(result => !result.verified)) {
-            console.error('At least one commit does not have a GitHub-verified signature.');
+            const rows = results.map(result =>
+              `| \`${result.sha.slice(0, 12)}\` | ${result.verified ? 'verified' : 'not verified'} | ${result.reason} |`
+            );
+            const summary = [
+              '## Commit signature verification',
+              '',
+              'GitHub API verification status for the commits in this event:',
+              '',
+              '| Commit | Status | Reason |',
+              '| --- | --- | --- |',
+              ...rows,
+              '',
+              'This check reports GitHub signature verification; it does not prove a person’s legal identity or account ownership.',
+              '',
+            ].join('\n');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+
+            if (results.some(result => !result.verified)) {
+              console.error('At least one commit does not have a GitHub-verified signature.');
+              process.exitCode = 1;
+            }
+          })().catch(error => {
+            console.error(error.message || 'Signature verification failed.');
             process.exitCode = 1;
-          }
+          });
           NODE
