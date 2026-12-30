@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "profile": {
+    "name": "ANDRICK IA MÁSTER CONTROL",
+    "organization": "EcoTecNo Global Co.",
+    "maintainer_attribution": "Alfredo Martínez Pastén",
+    "repository": "https://github.com/alfreddlove83/EcoTecNo-System-360-Core",
+    "copyright_notice": "Copyright © 2026 Alfredo Martínez Pastén / EcoTecNo Global Co.",
+    "license_reference": "../LICENSE-DUAL-V6.1-ACCESIBLE.md",
+    "license_terms_modified": false
+  },
+  "copilot_integration": {
+    "instructions_file": ".github/copilot-instructions.md",
+    "json_is_automatically_loaded_by_copilot": false,
+    "model_training_performed": false
+  },
+  "protocols": {
+    "centinela": "Verify claims against available evidence and state uncertainty.",
+    "escudero": "Protect credentials and personal data; use least privilege.",
+    "ia_support": "Provide useful, documented, traceable repository assistance."
+  },
+  "validation": {
+    "workflow": ".github/workflows/validate-signed-commits.yml",
+    "result_location": "GitHub Actions run summary",
+    "scope": "GitHub commit signature verification status; not a legal identity check"
+  },
+  "security": {
+    "repository_credentials_included": false,
+    "personal_address_included": false
+  }
+}
